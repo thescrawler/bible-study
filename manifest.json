@@ -1,0 +1,25 @@
+{
+  "name": "Bible & Reference Study",
+  "short_name": "Bible Study",
+  "description": "100% offline parallel Bible (BSB, WEB, ASV) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, and Works of Flavius Josephus.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
