@@ -1,5 +1,5 @@
-/* Bible & Reference Study PWA — Service Worker v0.1.0 */
-const CACHE_VERSION = 'bible-study-v0.1.0';
+/* Bible & Reference Study PWA — Service Worker v0.2.0 */
+const CACHE_VERSION = 'bible-study-v0.2.0';
 const CACHE_PREFIX = `cbhb:${self.registration.scope}:bible-study:`;
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -15,31 +15,22 @@ const PRECACHE_ASSETS = [
   './data/bsb_bible_data.js',
   './data/web_bible_data.js',
   './data/asv_bible_data.js',
+  './data/ylt_bible_data.js',
   './data/strongs_data.js',
   './data/naves_data.js',
   './data/torreys_data.js',
   './data/josephus_data.js',
+  './data/mcgarvey_acts_data.js',
+  './data/mcgarvey_fourfold_data.js',
+  './data/peoples_nt_data.js',
+  './data/eusebius_data.js',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      // Cache each asset so progress is resilient across large data files
-      await Promise.all(
-        PRECACHE_ASSETS.map(async (url) => {
-          try {
-            const req = new Request(url, { cache: 'reload' });
-            const res = await fetch(req);
-            if (res && res.ok) {
-              await cache.put(url, res);
-            }
-          } catch (err) {
-            // Ignore transient individual failures during offline re-check
-            console.warn('[SW] Precache skipped:', url, err);
-          }
-        })
-      );
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(PRECACHE_ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
 });
 
@@ -53,10 +44,9 @@ self.addEventListener('activate', (event) => {
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();
-      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const clients = await self.clients.matchAll({ type: 'window' });
       const cache = await caches.open(CACHE_NAME);
-      const matched = await Promise.all(PRECACHE_ASSETS.map((url) => cache.match(url)));
-      const cached = matched.filter(Boolean).length;
+      const cached = (await Promise.all(PRECACHE_ASSETS.map((url) => cache.match(url)))).filter(Boolean).length;
       for (const client of clients) {
         client.postMessage({ type: cached === PRECACHE_ASSETS.length ? 'OFFLINE_READY' : 'CACHE_PROGRESS', cached, total: PRECACHE_ASSETS.length, version: CACHE_VERSION });
       }

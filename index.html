@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141414">
-  <meta name="description" content="100% offline parallel Bible (BSB, WEB, ASV) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, and Works of Flavius Josephus.">
+  <meta name="description" content="100% offline 12-work parallel Bible (BSB, WEB, ASV, YLT) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, Josephus, McGarvey's Acts &amp; Fourfold Gospel, People's New Testament, and Eusebius' Ecclesiastical History.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Bible Study">
@@ -27,16 +27,16 @@
   </div>
 
   <!-- Sticky Top Header -->
-  <header class="topbar">
+  <header class="topbar" id="topbar">
     <div class="topbar-inner">
       <div class="brand-row">
         <div class="brand" id="brandHome" role="button" tabindex="0">
           <img src="./icons/icon-192.png" alt="" class="brand-icon">
           <span>Bible &amp; Reference Study</span>
-          <span class="brand-sub">· v0.1.0</span>
+          <span class="brand-sub">· v0.2.0</span>
         </div>
         <div class="status-pills">
-          <span id="offlinePill" class="offline-pill hidden" title="All data files are cached for airplane-mode use">
+          <span id="offlinePill" class="offline-pill hidden" title="All 12 data files are cached for airplane-mode use">
             <span class="offline-dot"></span>Offline ready
           </span>
         </div>
@@ -48,7 +48,7 @@
             id="searchInput"
             class="search-input"
             type="search"
-            placeholder="Search verse (John 3:16), Strong's (H430), or topic (crucifixion of Christ)..."
+            placeholder="Search verse (John 3:16, Acts 2:38), Strong's (H430), or topic (Polycarp)..."
             aria-label="Search Bible and reference library"
             enterkeyhint="search"
           >
@@ -64,7 +64,19 @@
         <button class="tab" data-tab="naves" role="tab" type="button">Nave's</button>
         <button class="tab" data-tab="torreys" role="tab" type="button">Torrey's</button>
         <button class="tab" data-tab="josephus" role="tab" type="button">Josephus</button>
+        <button class="tab" data-tab="mcgarvey_acts" role="tab" type="button">McGarvey Acts</button>
+        <button class="tab" data-tab="mcgarvey_fourfold" role="tab" type="button">Fourfold</button>
+        <button class="tab" data-tab="peoples_nt" role="tab" type="button">People's NT</button>
+        <button class="tab" data-tab="eusebius" role="tab" type="button">Eusebius</button>
       </nav>
+    </div>
+
+    <!-- Sticky Back-to-Search Bar -->
+    <div id="backBar" class="back-bar hidden" role="navigation" aria-label="Return to search results">
+      <div class="back-bar-inner">
+        <button id="backToSearchBtn" class="btn btn-sm back-btn" type="button">&larr; Back to search</button>
+        <span id="backBarMeta" class="back-meta">Search results</span>
+      </div>
     </div>
 
     <!-- Lazy-Load Progress Bar -->
@@ -72,7 +84,7 @@
       <div class="loader-inner">
         <div class="loader-label">
           <span id="loaderStatus">Loading offline library…</span>
-          <span id="loaderCount">0 / 7</span>
+          <span id="loaderCount">0 / 12</span>
         </div>
         <div class="progress-track">
           <div id="loaderFill" class="progress-fill"></div>
@@ -85,8 +97,8 @@
   <main class="wrap" id="appMain"></main>
 
   <footer class="app-footer">
-    Public Domain Library: Berean Standard Bible (BSB) · World English Bible (WEB) · American Standard Version (ASV 1901) · Strong's Concordance · Nave's Topical Bible · Torrey's New Topical Textbook · Works of Flavius Josephus.<br>
-    100% offline client-side PWA · Zero tracking · Zero external requests.
+    Public Domain Library (12 works): Berean Standard Bible (BSB) · World English Bible (WEB) · American Standard Version (ASV 1901) · Young's Literal Translation (YLT 1898) · Strong's Concordance · Nave's Topical Bible · Torrey's New Topical Textbook · Works of Flavius Josephus · McGarvey's Commentary on Acts (1872) · McGarvey's The Fourfold Gospel (1914) · The People's New Testament (1891) · Eusebius' Ecclesiastical History (1890).<br>
+    100% offline client-side PWA · Zero tracking · Zero copyrighted text stored (NASB/NKJV/Bible Hub buttons open externally only when online).
   </footer>
 
   <!-- Inline Strong's Definition Modal -->

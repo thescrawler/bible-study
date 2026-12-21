@@ -1,4 +1,4 @@
-/* Bible & Reference Study PWA — Client Application v0.1.0
+/* Bible & Reference Study PWA — Client Application v0.2.0
  * 100% offline, zero external dependencies, strictly relative paths.
  */
 (function (global) {
@@ -11,11 +11,62 @@
     { key: 'bsb', label: 'BSB Bible', src: './data/bsb_bible_data.js', global: 'BSB_BIBLE' },
     { key: 'web', label: 'WEB Bible', src: './data/web_bible_data.js', global: 'WEB_BIBLE' },
     { key: 'asv', label: 'ASV Bible (1901)', src: './data/asv_bible_data.js', global: 'ASV_BIBLE' },
+    { key: 'ylt', label: 'YLT Bible (1898)', src: './data/ylt_bible_data.js', global: 'YLT_BIBLE' },
     { key: 'strongs', label: "Strong's Concordance", src: './data/strongs_data.js', global: 'STRONGS_DATA' },
     { key: 'naves', label: "Nave's Topical Bible", src: './data/naves_data.js', global: 'NAVES_DATA' },
     { key: 'torreys', label: "Torrey's Topical Textbook", src: './data/torreys_data.js', global: 'TORREYS_DATA' },
     { key: 'josephus', label: 'Works of Josephus', src: './data/josephus_data.js', global: 'JOSEPHUS_DATA' },
+    { key: 'mcgarvey_acts', label: "McGarvey's Acts (1872)", src: './data/mcgarvey_acts_data.js', global: 'MCGARVEY_ACTS' },
+    { key: 'mcgarvey_fourfold', label: "McGarvey's Fourfold Gospel (1914)", src: './data/mcgarvey_fourfold_data.js', global: 'MCGARVEY_FOURFOLD' },
+    { key: 'peoples_nt', label: "People's New Testament (1891)", src: './data/peoples_nt_data.js', global: 'PEOPLES_NT' },
+    { key: 'eusebius', label: 'Eusebius — Ecclesiastical History (1890)', src: './data/eusebius_data.js', global: 'EUSEBIUS_DATA' },
   ];
+
+  const BIBLE_VERSIONS = ['bsb', 'web', 'asv', 'ylt'];
+  const BIBLE_LABELS = {
+    bsb: 'BSB',
+    web: 'WEB',
+    asv: 'ASV (1901)',
+    ylt: 'YLT (1898)',
+  };
+  const BIBLE_FULL_LABELS = {
+    bsb: 'BSB Bible',
+    web: 'WEB Bible',
+    asv: 'ASV Bible (1901)',
+    ylt: 'YLT Bible (1898)',
+  };
+  const SECTIONED_WORKS = {
+    josephus: { short: 'Josephus', title: 'Works of Flavius Josephus', desc: 'Antiquities, Wars of the Jews, Life, and Apion.' },
+    mcgarvey_acts: { short: 'Acts', title: "McGarvey's Commentary on Acts (1872)", desc: 'Classic verse-by-verse restorationist commentary on Acts.' },
+    mcgarvey_fourfold: { short: 'Fourfold', title: "McGarvey's The Fourfold Gospel (1914)", desc: 'Harmonized Gospel narrative with commentary and notes.' },
+    peoples_nt: { short: "People's NT", title: "The People's New Testament (1891)", desc: 'B. W. Johnson verse-by-verse New Testament commentary.' },
+    eusebius: { short: 'Eusebius', title: "Eusebius' Ecclesiastical History (1890)", desc: 'McGiffert NPNF2-01 translation covering the early church.' },
+  };
+  const SECTIONED_KEYS = Object.keys(SECTIONED_WORKS);
+
+  // Exact Bible Hub & Bible Gateway outbound URL helpers (matches v8 server logic)
+  function bibleHubUrl(bookName, chapter, verse) {
+    let slug = String(bookName || '').trim().toLowerCase().replace(/\s+/g, '_');
+    if (slug === 'song_of_songs') slug = 'song_of_solomon';
+    slug = slug.replace(/[^a-z0-9_]/g, '');
+    const ch = parseInt(chapter, 10);
+    if (verse) {
+      return `https://biblehub.com/${slug}/${ch}-${parseInt(verse, 10)}.htm`;
+    }
+    return `https://biblehub.com/${slug}/${ch}.htm`;
+  }
+
+  function externalPassageLinks(refLabel, bookName, chapter, verse) {
+    const qRef = encodeURIComponent(String(refLabel || '')).replace(/%20/g, '+');
+    const links = {
+      nasb: `https://www.biblegateway.com/passage/?search=${qRef}&version=NASB`,
+      nkjv: `https://www.biblegateway.com/passage/?search=${qRef}&version=NKJV`,
+    };
+    if (bookName && chapter) {
+      links.biblehub = bibleHubUrl(bookName, chapter, verse);
+    }
+    return links;
+  }
 
   const ASV_FOOTER_RE = /\s+[1-3]?\s*[A-Za-z][A-Za-z ]*\s*<\s*\d+\s*>\s*$/;
   const STRONGS_ID_RE = /^\s*([HhGg])\s*0*(\d{1,5})\s*$/;
@@ -385,10 +436,15 @@
       bsb: null,
       web: null,
       asv: null,
+      ylt: null,
       strongs: null,
       naves: null,
       torreys: null,
       josephus: null,
+      mcgarvey_acts: null,
+      mcgarvey_fourfold: null,
+      peoples_nt: null,
+      eusebius: null,
     };
     const books = [];
     const bookLookup = new Map();
@@ -397,25 +453,31 @@
       naves: [],
       torreys: [],
       josephus: [],
+      mcgarvey_acts: [],
+      mcgarvey_fourfold: [],
+      peoples_nt: [],
+      eusebius: [],
       strongs: [],
     };
 
     function buildBooks() {
       books.length = 0;
       bookLookup.clear();
-      const base = data.bsb || data.web || data.asv || [];
+      const base = data.bsb || data.web || data.asv || data.ylt || [];
       for (let i = 0; i < base.length; i++) {
         const b = base[i];
         const bsbB = data.bsb && data.bsb[i];
         const webB = data.web && data.web[i];
         const asvB = data.asv && data.asv[i];
+        const yltB = data.ylt && data.ylt[i];
         const chCount = Math.max(
           bsbB ? bsbB.ch.length : 0,
           webB ? webB.ch.length : 0,
-          asvB ? asvB.ch.length : 0
+          asvB ? asvB.ch.length : 0,
+          yltB ? yltB.ch.length : 0
         );
         const aliasSet = new Set();
-        [bsbB, webB, asvB].forEach((src) => {
+        [bsbB, webB, asvB, yltB].forEach((src) => {
           if (!src) return;
           if (src.c) aliasSet.add(src.c.toLowerCase());
           if (src.n) aliasSet.add(src.n.toLowerCase());
@@ -469,13 +531,18 @@
           plain: stripHtml(t[2]),
         }));
       }
-      if (data.josephus && !plainCache.josephus.length) {
-        plainCache.josephus = data.josephus.map((t) => ({
-          title: (String(t[0] || '') + ' ' + String(t[1] || '')).toLowerCase(),
-          text: stripHtml(t[2]).toLowerCase(),
-          plain: stripHtml(t[2]),
-        }));
-      }
+      SECTIONED_KEYS.forEach((k) => {
+        if (data[k] && !plainCache[k].length) {
+          plainCache[k] = data[k].map((t) => {
+            const plain = stripHtml(t[2]);
+            return {
+              title: (String(t[0] || '') + ' ' + String(t[1] || '')).toLowerCase(),
+              text: plain.toLowerCase(),
+              plain,
+            };
+          });
+        }
+      });
     }
 
     function resolveBook(raw) {
@@ -529,7 +596,8 @@
       const bsbCh = (data.bsb && data.bsb[idx] && data.bsb[idx].ch[chIdx]) || [];
       const webCh = (data.web && data.web[idx] && data.web[idx].ch[chIdx]) || [];
       const asvCh = (data.asv && data.asv[idx] && data.asv[idx].ch[chIdx]) || [];
-      const maxV = Math.max(bsbCh.length, webCh.length, asvCh.length);
+      const yltCh = (data.ylt && data.ylt[idx] && data.ylt[idx].ch[chIdx]) || [];
+      const maxV = Math.max(bsbCh.length, webCh.length, asvCh.length, yltCh.length);
       const verses = [];
       for (let v = 0; v < maxV; v++) {
         verses.push({
@@ -537,6 +605,7 @@
           bsb: bsbCh[v] != null ? bsbCh[v] : '',
           web: webCh[v] != null ? webCh[v] : '',
           asv: asvCh[v] != null ? cleanAsv(asvCh[v]) : '',
+          ylt: yltCh[v] != null ? yltCh[v] : '',
         });
       }
       return verses;
@@ -618,18 +687,20 @@
       return { total: hits.length, items: hits.slice(0, limit || 25) };
     }
 
-    function searchJosephus(plan, limit) {
-      if (!data.josephus || !plainCache.josephus.length) return { total: 0, items: [] };
+    function searchSectioned(sourceKey, plan, limit) {
+      const arr = data[sourceKey];
+      const cache = plainCache[sourceKey];
+      if (!arr || !cache || !cache.length) return { total: 0, items: [] };
       const hits = [];
-      for (let i = 0; i < data.josephus.length; i++) {
-        const c = plainCache.josephus[i];
+      for (let i = 0; i < arr.length; i++) {
+        const c = cache[i];
         const sc = scoreText(c.text, plan, c.title);
         if (sc > 0) {
           hits.push({
             score: sc,
             index: i,
-            work: data.josephus[i][0],
-            title: data.josephus[i][1],
+            work: arr[i][0],
+            title: arr[i][1],
             plain: c.plain,
           });
         }
@@ -656,19 +727,25 @@
           query: q,
           ref,
           verses: getPassageVerses(ref),
+          externalLinks: externalPassageLinks(ref.label, ref.book.name, ref.chapter, ref.verse),
         };
       }
 
-      // 3. Concept / thought-aware cross-search across all 7 sources
+      // 3. Concept / thought-aware cross-search across all 12 sources
       buildRefCaches();
       const plan = buildSearchPlan(q);
       const bsb = searchBibleVersion('bsb', plan, 35);
       const web = searchBibleVersion('web', plan, 35);
       const asv = searchBibleVersion('asv', plan, 35);
+      const ylt = searchBibleVersion('ylt', plan, 35);
       const naves = searchTopics('naves', plan, 25);
       const torreys = searchTopics('torreys', plan, 25);
       const strongs = searchStrongs(plan, 25);
-      const josephus = searchJosephus(plan, 20);
+      const josephus = searchSectioned('josephus', plan, 20);
+      const mcgarvey_acts = searchSectioned('mcgarvey_acts', plan, 20);
+      const mcgarvey_fourfold = searchSectioned('mcgarvey_fourfold', plan, 20);
+      const peoples_nt = searchSectioned('peoples_nt', plan, 20);
+      const eusebius = searchSectioned('eusebius', plan, 20);
       return {
         mode: 'concept',
         query: q,
@@ -677,12 +754,21 @@
           bsb: bsb.total,
           web: web.total,
           asv: asv.total,
+          ylt: ylt.total,
           naves: naves.total,
           torreys: torreys.total,
           strongs: strongs.total,
           josephus: josephus.total,
+          mcgarvey_acts: mcgarvey_acts.total,
+          mcgarvey_fourfold: mcgarvey_fourfold.total,
+          peoples_nt: peoples_nt.total,
+          eusebius: eusebius.total,
         },
-        results: { bsb, web, asv, naves, torreys, strongs, josephus },
+        results: {
+          bsb, web, asv, ylt,
+          naves, torreys, strongs,
+          josephus, mcgarvey_acts, mcgarvey_fourfold, peoples_nt, eusebius,
+        },
       };
     }
 
@@ -703,12 +789,17 @@
 
   // Export core helpers for Node.js verification
   const CoreExport = {
+    DATA_FILES,
+    BIBLE_VERSIONS,
+    SECTIONED_KEYS,
     createEngine,
     stem,
     tokenizeQuery,
     buildSearchPlan,
     cleanAsv,
     stripHtml,
+    bibleHubUrl,
+    externalPassageLinks,
     EXTRA_ALIASES,
     STOP_WORDS,
   };
@@ -723,6 +814,13 @@
   // ---------------------------------------------------------------------------
   // Browser Application State & UI
   // ---------------------------------------------------------------------------
+  if ('scrollRestoration' in history) {
+    try { history.scrollRestoration = 'manual'; } catch (_) {}
+  }
+
+  const SEARCH_STORE_KEY = 'study_last_search_v2';
+  let lastSearchCache = null;
+
   const engine = createEngine();
   const state = {
     loadedCount: 0,
@@ -730,6 +828,8 @@
     tab: 'search',
     searchResult: null,
     searchFilter: 'all',
+    searchScrollY: 0,
+    pendingSearch: null,
     reader: {
       bookNum: 43, // John
       chapter: 3,
@@ -741,21 +841,35 @@
     naves: { letter: 'A', filter: '', selectedIdx: null },
     torreys: { letter: 'A', filter: '', selectedIdx: null },
     josephus: { work: '', filter: '', selectedIdx: null },
+    mcgarvey_acts: { work: '', filter: '', selectedIdx: null },
+    mcgarvey_fourfold: { work: '', filter: '', selectedIdx: null },
+    peoples_nt: { work: '', filter: '', selectedIdx: null },
+    eusebius: { work: '', filter: '', selectedIdx: null },
   };
+
+  function defaultColsPref() {
+    const isDesktop = window.innerWidth >= 740;
+    return { bsb: true, web: true, asv: true, ylt: isDesktop };
+  }
 
   function loadColsPref() {
     try {
       const saved = JSON.parse(localStorage.getItem('study_cols') || 'null');
       if (saved && typeof saved === 'object') {
-        return {
-          bsb: saved.bsb !== false,
-          web: saved.web !== false,
-          asv: saved.asv !== false,
-        };
+        const hasAny = BIBLE_VERSIONS.some((k) => saved[k] === true);
+        if (hasAny) {
+          return {
+            bsb: saved.bsb !== false,
+            web: saved.web !== false,
+            asv: saved.asv !== false,
+            ylt: saved.ylt === true,
+          };
+        }
       }
     } catch (_) {}
-    return { bsb: true, web: true, asv: true };
+    return defaultColsPref();
   }
+
   function saveColsPref() {
     try {
       localStorage.setItem('study_cols', JSON.stringify(state.reader.cols));
@@ -768,6 +882,9 @@
   const searchInput = document.getElementById('searchInput');
   const clearSearchBtn = document.getElementById('clearSearchBtn');
   const tabsEl = document.getElementById('mainTabs');
+  const backBar = document.getElementById('backBar');
+  const backToSearchBtn = document.getElementById('backToSearchBtn');
+  const backBarMeta = document.getElementById('backBarMeta');
   const loaderBar = document.getElementById('loaderBar');
   const loaderStatus = document.getElementById('loaderStatus');
   const loaderCount = document.getElementById('loaderCount');
@@ -780,10 +897,245 @@
   const updateToast = document.getElementById('updateToast');
   const updateRefreshBtn = document.getElementById('updateRefreshBtn');
 
+  // ---------------------------------------------------------------------------
+  // Search Cache, Back Bar & History Navigation (v0.2.0)
+  // ---------------------------------------------------------------------------
+  function saveSearchCache() {
+    if (!state.searchResult || state.searchResult.mode === 'empty' || !state.searchResult.query) return;
+    lastSearchCache = {
+      query: state.searchResult.query,
+      filter: state.searchFilter || 'all',
+      scrollY: state.searchScrollY || 0,
+      result: state.searchResult,
+    };
+    try {
+      sessionStorage.setItem(SEARCH_STORE_KEY, JSON.stringify(lastSearchCache));
+    } catch (_) {}
+  }
+
+  function loadSearchCache() {
+    if (lastSearchCache && lastSearchCache.result && lastSearchCache.query) return lastSearchCache;
+    try {
+      const raw = sessionStorage.getItem(SEARCH_STORE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.query && parsed.result) {
+        lastSearchCache = parsed;
+        return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function clearSearchCache() {
+    lastSearchCache = null;
+    state.searchResult = null;
+    state.searchFilter = 'all';
+    state.searchScrollY = 0;
+    try { sessionStorage.removeItem(SEARCH_STORE_KEY); } catch (_) {}
+  }
+
+  function captureSearchScroll() {
+    if (state.tab === 'search' && state.searchResult && state.searchResult.mode !== 'empty') {
+      state.searchScrollY = window.scrollY || window.pageYOffset || 0;
+      saveSearchCache();
+    }
+  }
+
+  function updateBackBar() {
+    const cached = loadSearchCache();
+    const shouldShow = state.tab !== 'search' && cached && cached.query;
+    if (shouldShow) {
+      const q = cached.query;
+      const shortQ = q.length > 42 ? q.slice(0, 41) + '…' : q;
+      backToSearchBtn.textContent = `\u2190 Back to "${shortQ}"`;
+      backBarMeta.textContent = cached.filter && cached.filter !== 'all'
+        ? `Filtered: ${cached.filter}`
+        : 'Search results';
+      backBar.classList.remove('hidden');
+    } else {
+      backBar.classList.add('hidden');
+    }
+  }
+
+  function currentHistoryState() {
+    const st = { tab: state.tab };
+    if (state.tab === 'search') {
+      st.q = state.searchResult && state.searchResult.query ? state.searchResult.query : '';
+      st.filter = state.searchFilter || 'all';
+    } else if (state.tab === 'reader') {
+      st.bookNum = state.reader.bookNum;
+      st.chapter = state.reader.chapter;
+      st.hlStart = state.reader.hlStart;
+      st.hlEnd = state.reader.hlEnd;
+    } else if (state.tab === 'strongs') {
+      st.selectedId = state.strongs.selectedId;
+    } else if (state.tab === 'naves' || state.tab === 'torreys') {
+      st.selectedIdx = state[state.tab].selectedIdx;
+    } else if (SECTIONED_WORKS[state.tab]) {
+      st.selectedIdx = state[state.tab].selectedIdx;
+    }
+    return st;
+  }
+
+  function buildHashForState(st) {
+    if (!st || st.tab === 'search') {
+      return st && st.q ? `#search=${encodeURIComponent(st.q)}` : '#home';
+    }
+    if (st.tab === 'reader') {
+      const hl = st.hlStart ? `:${st.hlStart}${st.hlEnd && st.hlEnd !== st.hlStart ? '-' + st.hlEnd : ''}` : '';
+      return `#reader=${st.bookNum}:${st.chapter}${hl}`;
+    }
+    if (st.tab === 'strongs') {
+      return st.selectedId ? `#strongs=${encodeURIComponent(st.selectedId)}` : '#strongs';
+    }
+    if (st.selectedIdx != null) {
+      return `#${st.tab}=${st.selectedIdx}`;
+    }
+    return `#${st.tab}`;
+  }
+
+  let isPopHandling = false;
+  function pushViewHistory(mode) {
+    if (isPopHandling || mode === 'none') return;
+    const st = currentHistoryState();
+    const hash = buildHashForState(st);
+    try {
+      if (mode === 'replace') {
+        history.replaceState(st, '', hash);
+      } else {
+        history.pushState(st, '', hash);
+      }
+    } catch (_) {}
+  }
+
+  function restoreCachedSearch(targetScrollY, historyMode) {
+    const cached = loadSearchCache();
+    if (!cached || !cached.result) return false;
+    closeStrongsModal();
+    state.searchResult = cached.result;
+    state.searchFilter = cached.filter || 'all';
+    state.searchScrollY = typeof targetScrollY === 'number' ? targetScrollY : (cached.scrollY || 0);
+    searchInput.value = cached.query;
+    clearSearchBtn.classList.toggle('hidden', !cached.query);
+    state.tab = 'search';
+    syncTabButtons();
+    render();
+    updateBackBar();
+    pushViewHistory(historyMode || 'push');
+    const y = state.searchScrollY;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: y, behavior: 'auto' });
+      setTimeout(() => window.scrollTo({ top: y, behavior: 'auto' }), 40);
+    });
+    return true;
+  }
+
+  function syncTabButtons() {
+    tabsEl.querySelectorAll('.tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === state.tab);
+    });
+  }
+
+  function setTab(tabName, opts) {
+    const o = opts || {};
+    if (state.tab === 'search' && tabName !== 'search') {
+      captureSearchScroll();
+    }
+    state.tab = tabName;
+    syncTabButtons();
+    render();
+    updateBackBar();
+    if (o.scrollY != null) {
+      requestAnimationFrame(() => window.scrollTo({ top: o.scrollY, behavior: 'auto' }));
+    } else if (!o.preserveScroll) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    pushViewHistory(o.history || 'push');
+  }
+
+  window.addEventListener('popstate', (ev) => {
+    closeStrongsModal();
+    const st = ev.state;
+    isPopHandling = true;
+    try {
+      if (!st || st.tab === 'search') {
+        const cached = loadSearchCache();
+        if (st && st.q && cached && cached.query === st.q) {
+          state.searchResult = cached.result;
+          state.searchFilter = st.filter || cached.filter || 'all';
+          state.searchScrollY = cached.scrollY || 0;
+          searchInput.value = cached.query;
+          clearSearchBtn.classList.toggle('hidden', !cached.query);
+          state.tab = 'search';
+          syncTabButtons();
+          render();
+          updateBackBar();
+          const y = state.searchScrollY;
+          requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'auto' }));
+          return;
+        }
+        if (st && st.q && state.ready) {
+          state.searchResult = engine.runSmartSearch(st.q);
+          state.searchFilter = st.filter || 'all';
+          searchInput.value = st.q;
+          clearSearchBtn.classList.toggle('hidden', false);
+        } else {
+          state.searchResult = null;
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+        }
+        state.tab = 'search';
+        syncTabButtons();
+        render();
+        updateBackBar();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
+
+      if (st.tab === 'reader') {
+        state.reader.bookNum = st.bookNum || 43;
+        state.reader.chapter = st.chapter || 3;
+        state.reader.hlStart = st.hlStart || null;
+        state.reader.hlEnd = st.hlEnd || null;
+      } else if (st.tab === 'strongs') {
+        state.strongs.selectedId = st.selectedId || null;
+      } else if (st.tab === 'naves' || st.tab === 'torreys' || SECTIONED_WORKS[st.tab]) {
+        state[st.tab].selectedIdx = st.selectedIdx != null ? st.selectedIdx : null;
+      }
+      state.tab = st.tab;
+      syncTabButtons();
+      render();
+      updateBackBar();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } finally {
+      isPopHandling = false;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Helpers & Modals
+  // ---------------------------------------------------------------------------
   function linkStrongsIds(text) {
     return esc(text).replace(STRONGS_INLINE_RE, (m) => {
       return `<a class="sid-link" data-sid="${m}">${m}</a>`;
     });
+  }
+
+  function renderExternalLinksHtml(links) {
+    if (!links) return '';
+    const items = [];
+    if (links.nasb) {
+      items.push(`<a class="ext-link" href="${esc(links.nasb)}" target="_blank" rel="noopener noreferrer" title="Open in NASB on Bible Gateway (online)">NASB &#8599;</a>`);
+    }
+    if (links.nkjv) {
+      items.push(`<a class="ext-link" href="${esc(links.nkjv)}" target="_blank" rel="noopener noreferrer" title="Open in NKJV on Bible Gateway (online)">NKJV &#8599;</a>`);
+    }
+    if (links.biblehub) {
+      items.push(`<a class="ext-link" href="${esc(links.biblehub)}" target="_blank" rel="noopener noreferrer" title="Open on Bible Hub (online)">Bible Hub &#8599;</a>`);
+    }
+    if (!items.length) return '';
+    return `<div class="ext-links" aria-label="Online-only comparison links"><span class="ext-label">Online:</span>${items.join('')}</div>`;
   }
 
   function renderStrongsCardHtml(entry) {
@@ -809,30 +1161,25 @@
     strongsModalBody.innerHTML = renderStrongsCardHtml(entry);
     strongsModal.classList.remove('hidden');
   }
+
   function closeStrongsModal() {
     strongsModal.classList.add('hidden');
   }
 
-  function setTab(tabName) {
-    state.tab = tabName;
-    tabsEl.querySelectorAll('.tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
-    });
-    render();
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }
-
-  function openInReader(bookNum, chapter, hlStart, hlEnd) {
+  function openInReader(bookNum, chapter, hlStart, hlEnd, historyMode) {
+    captureSearchScroll();
     state.reader.bookNum = bookNum;
     state.reader.chapter = chapter;
     state.reader.hlStart = hlStart || null;
     state.reader.hlEnd = hlEnd || hlStart || null;
-    setTab('reader');
+    setTab('reader', { history: historyMode || 'push', preserveScroll: Boolean(state.reader.hlStart) });
     if (state.reader.hlStart) {
       setTimeout(() => {
         const el = document.getElementById('v-' + state.reader.hlStart);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }
 
@@ -844,6 +1191,7 @@
       idx = engine.data.naves.findIndex((t) => String(t[1]).toLowerCase().includes(norm));
     }
     if (idx !== -1) {
+      captureSearchScroll();
       state.naves.letter = String(engine.data.naves[idx][0] || 'A').toUpperCase();
       state.naves.selectedIdx = idx;
       setTab('naves');
@@ -861,30 +1209,39 @@
       return;
     }
     state.searchFilter = 'all';
+    state.searchScrollY = 0;
     state.searchResult = q ? engine.runSmartSearch(q) : null;
-    setTab('search');
+    if (state.searchResult && state.searchResult.mode !== 'empty') {
+      saveSearchCache();
+    } else {
+      clearSearchCache();
+    }
+    setTab('search', { scrollY: 0, history: 'push' });
   }
 
   // ---------------------------------------------------------------------------
   // Render Views
   // ---------------------------------------------------------------------------
   function render() {
+    if (SECTIONED_WORKS[state.tab]) {
+      renderSectionedWork(state.tab);
+      return;
+    }
     switch (state.tab) {
       case 'reader': renderReader(); break;
       case 'strongs': renderStrongs(); break;
       case 'naves': renderTopics('naves'); break;
       case 'torreys': renderTopics('torreys'); break;
-      case 'josephus': renderJosephus(); break;
       default: renderSearch(); break;
     }
   }
 
   function renderHome() {
-    const samples = ['John 3:16', 'Jer 29:11', 'H430', 'G25', 'the crucifixion of Christ', 'sexual immorality', 'forgiveness'];
+    const samples = ['John 3:16', 'Acts 2:38', 'H430', 'G25', 'the crucifixion of Christ', 'sexual immorality', 'Polycarp'];
     mainEl.innerHTML = `
       <div class="card hero">
         <h1>Offline Bible &amp; Reference Study</h1>
-        <p>Three parallel public-domain Bibles paired with Strong's Concordance, Nave's Topical Bible, Torrey's New Topical Textbook, and Josephus. Runs 100% in your browser with zero backend.</p>
+        <p>Four parallel public-domain Bibles (BSB, WEB, ASV, YLT) paired with Strong's Concordance, Nave's, Torrey's, Josephus, McGarvey's Acts &amp; Fourfold Gospel, People's New Testament, and Eusebius. 100% offline with zero backend.</p>
         <div class="quick-label">Try a quick lookup</div>
         <div class="chip-row">
           ${samples.map((s) => `<button type="button" class="chip" data-quick="${esc(s)}">${esc(s)}</button>`).join('')}
@@ -893,9 +1250,9 @@
 
       <div class="quick-grid">
         <button type="button" class="tile" data-goto="reader">
-          <span class="badge badge-gold">66 Books · Parallel</span>
-          <div class="tile-title">BSB | WEB | ASV Reader</div>
-          <p class="tile-desc">Read side by side or stacked on phone, toggling any translation individually.</p>
+          <span class="badge badge-gold">66 Books · 4 Parallel</span>
+          <div class="tile-title">BSB | WEB | ASV | YLT</div>
+          <p class="tile-desc">Toggle any translation side by side or stacked on phone, with online-only NASB/NKJV/Bible Hub links.</p>
         </button>
         <button type="button" class="tile" data-goto="strongs">
           <span class="badge badge-gold">14,197 Entries</span>
@@ -915,7 +1272,27 @@
         <button type="button" class="tile" data-goto="josephus">
           <span class="badge badge-gold">372 Sections</span>
           <div class="tile-title">Works of Flavius Josephus</div>
-          <p class="tile-desc">Complete historical background: Antiquities, Wars of the Jews, Life, and Apion.</p>
+          <p class="tile-desc">Antiquities, Wars of the Jews, Life, and Against Apion.</p>
+        </button>
+        <button type="button" class="tile" data-goto="mcgarvey_acts">
+          <span class="badge badge-gold">30 Sections</span>
+          <div class="tile-title">McGarvey's Acts (1872)</div>
+          <p class="tile-desc">Classic commentary on the Acts of the Apostles with inline verse links.</p>
+        </button>
+        <button type="button" class="tile" data-goto="mcgarvey_fourfold">
+          <span class="badge badge-gold">133 Sections</span>
+          <div class="tile-title">The Fourfold Gospel (1914)</div>
+          <p class="tile-desc">McGarvey &amp; Pendleton harmonized Gospel narrative with notes.</p>
+        </button>
+        <button type="button" class="tile" data-goto="peoples_nt">
+          <span class="badge badge-gold">324 Sections</span>
+          <div class="tile-title">People's New Testament</div>
+          <p class="tile-desc">B. W. Johnson's 1891 verse-by-verse New Testament commentary.</p>
+        </button>
+        <button type="button" class="tile" data-goto="eusebius">
+          <span class="badge badge-gold">255 Sections</span>
+          <div class="tile-title">Eusebius' Church History</div>
+          <p class="tile-desc">Ecclesiastical History (McGiffert, 1890) covering the apostolic and early church.</p>
         </button>
       </div>
     `;
@@ -939,23 +1316,36 @@
     if (res.mode === 'reference') {
       const ref = res.ref;
       const vs = res.verses || [];
-      const activeCols = ['bsb', 'web', 'asv'];
+      const activeCols = BIBLE_VERSIONS.filter((k) => state.reader.cols[k]);
+      if (!activeCols.length) activeCols.push('bsb');
+      const colCls = 'cols-' + activeCols.length;
+      const extLinks = res.externalLinks || externalPassageLinks(ref.label, ref.book.name, ref.chapter, ref.verse);
       mainEl.innerHTML = `
         <div class="card">
-          <div class="controls-bar" style="justify-content:space-between;margin-bottom:8px;">
+          <div class="passage-header-meta">
             <div>
               <span class="badge badge-gold">Parallel Passage</span>
               <strong style="margin-left:8px;font-size:18px;color:var(--gold-ink);">${esc(ref.label)}</strong>
             </div>
-            <button type="button" class="btn btn-gold btn-sm" data-open-ch="${ref.bookNum}:${ref.chapter}:${ref.verse || ''}:${ref.verseEnd || ''}">
-              Open Full Chapter
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${renderExternalLinksHtml(extLinks)}
+              <button type="button" class="btn btn-gold btn-sm" data-open-ch="${ref.bookNum}:${ref.chapter}:${ref.verse || ''}:${ref.verseEnd || ''}">
+                Open Full Chapter
+              </button>
+            </div>
           </div>
-          <div class="parallel-header cols-3">
-            <div>BSB</div><div>WEB</div><div>ASV (1901)</div>
+          <div class="chip-row" style="margin-bottom:8px;">
+            ${BIBLE_VERSIONS.map((k) => `
+              <button type="button" class="chip ${state.reader.cols[k] ? 'active' : ''}" data-toggle-col="${k}">
+                ${k.toUpperCase()}
+              </button>
+            `).join('')}
+          </div>
+          <div class="parallel-header ${colCls}">
+            ${activeCols.map((k) => `<div>${BIBLE_LABELS[k]}</div>`).join('')}
           </div>
           ${vs.map((v) => `
-            <div class="verse-row cols-3 hl">
+            <div class="verse-row ${colCls} hl">
               ${activeCols.map((c) => `
                 <div class="v-cell">
                   <span class="v-tag">${c.toUpperCase()}</span>
@@ -969,9 +1359,9 @@
       return;
     }
 
-    // Concept / thought-aware cross-search results
+    // Concept / thought-aware cross-search results across all 12 works
     const c = res.counts;
-    const totalAll = c.bsb + c.web + c.asv + c.naves + c.torreys + c.strongs + c.josephus;
+    const totalAll = Object.values(c).reduce((acc, n) => acc + (n || 0), 0);
     const synNote = res.plan.synDisplay.length
       ? ` · expanded with <em>${esc(res.plan.synDisplay.join(', '))}</em>`
       : '';
@@ -979,18 +1369,23 @@
 
     const filterChips = [
       { key: 'all', label: 'All', count: totalAll },
-      { key: 'naves', label: "Nave's", count: c.naves },
-      { key: 'torreys', label: "Torrey's", count: c.torreys },
-      { key: 'bsb', label: 'BSB', count: c.bsb },
-      { key: 'web', label: 'WEB', count: c.web },
-      { key: 'asv', label: 'ASV', count: c.asv },
-      { key: 'strongs', label: "Strong's", count: c.strongs },
-      { key: 'josephus', label: 'Josephus', count: c.josephus },
+      { key: 'naves', label: "Nave's", count: c.naves || 0 },
+      { key: 'torreys', label: "Torrey's", count: c.torreys || 0 },
+      { key: 'bsb', label: 'BSB', count: c.bsb || 0 },
+      { key: 'web', label: 'WEB', count: c.web || 0 },
+      { key: 'asv', label: 'ASV', count: c.asv || 0 },
+      { key: 'ylt', label: 'YLT', count: c.ylt || 0 },
+      { key: 'strongs', label: "Strong's", count: c.strongs || 0 },
+      { key: 'josephus', label: 'Josephus', count: c.josephus || 0 },
+      { key: 'mcgarvey_acts', label: 'Acts', count: c.mcgarvey_acts || 0 },
+      { key: 'mcgarvey_fourfold', label: 'Fourfold', count: c.mcgarvey_fourfold || 0 },
+      { key: 'peoples_nt', label: "People's NT", count: c.peoples_nt || 0 },
+      { key: 'eusebius', label: 'Eusebius', count: c.eusebius || 0 },
     ];
 
     let html = `
       <div class="search-meta-banner">
-        <strong>${totalAll.toLocaleString()}</strong> matches for <strong>${esc(res.query)}</strong>
+        <strong>${totalAll.toLocaleString()}</strong> matches across 12 works for <strong>${esc(res.query)}</strong>
         (core terms: ${esc(res.plan.coreWords.join(', '))}${synNote})
       </div>
       <div class="chip-row" style="margin-bottom:12px;">
@@ -1003,7 +1398,7 @@
     `;
 
     if (totalAll === 0) {
-      html += `<div class="card muted">No matches found. Try broader terms or a direct reference like <code>John 3:16</code>.</div>`;
+      html += `<div class="card muted">No matches found. Try broader terms or a direct reference like <code>John 3:16</code> or <code>Acts 2:38</code>.</div>`;
       mainEl.innerHTML = html;
       return;
     }
@@ -1039,11 +1434,10 @@
       `).join('');
     }
 
-    ['bsb', 'web', 'asv'].forEach((vk) => {
-      if (showSec(vk) && res.results[vk].items.length) {
+    BIBLE_VERSIONS.forEach((vk) => {
+      if (showSec(vk) && res.results[vk] && res.results[vk].items.length) {
         const items = res.results[vk].items.slice(0, cap(35));
-        const label = vk === 'bsb' ? 'BSB Bible' : vk === 'web' ? 'WEB Bible' : 'ASV Bible (1901)';
-        html += `<div class="section-heading"><span>${label}</span><span>${c[vk]} total</span></div>`;
+        html += `<div class="section-heading"><span>${BIBLE_FULL_LABELS[vk]}</span><span>${c[vk]} total</span></div>`;
         html += items.map((it) => `
           <button type="button" class="result-item" data-open-ch="${it.bookNum}:${it.chapter}:${it.verse}:${it.verse}">
             <div class="result-top">
@@ -1073,19 +1467,23 @@
       }).join('');
     }
 
-    if (showSec('josephus') && res.results.josephus.items.length) {
-      const items = res.results.josephus.items.slice(0, cap(20));
-      html += `<div class="section-heading"><span>Works of Flavius Josephus</span><span>${c.josephus} total</span></div>`;
-      html += items.map((it) => `
-        <button type="button" class="result-item" data-open-josephus="${it.index}">
-          <div class="result-top">
-            <span class="result-ref">${highlightText(it.title, res.plan)}</span>
-            <span class="badge badge-muted">${esc(it.work)}</span>
-          </div>
-          <div class="result-txt">${highlightText(makeSnippet(it.plain, res.plan, 210), res.plan)}</div>
-        </button>
-      `).join('');
-    }
+    SECTIONED_KEYS.forEach((sk) => {
+      const sec = res.results[sk];
+      const meta = SECTIONED_WORKS[sk];
+      if (showSec(sk) && sec && sec.items.length) {
+        const items = sec.items.slice(0, cap(20));
+        html += `<div class="section-heading"><span>${esc(meta.title)}</span><span>${c[sk]} total</span></div>`;
+        html += items.map((it) => `
+          <button type="button" class="result-item" data-open-work="${sk}:${it.index}">
+            <div class="result-top">
+              <span class="result-ref">${highlightText(it.title, res.plan)}</span>
+              <span class="badge badge-muted">${esc(it.work)}</span>
+            </div>
+            <div class="result-txt">${highlightText(makeSnippet(it.plain, res.plan, 210), res.plan)}</div>
+          </button>
+        `).join('');
+      }
+    });
 
     mainEl.innerHTML = html;
   }
@@ -1101,7 +1499,7 @@
     r.bookNum = book.bookNum;
     r.chapter = ch;
 
-    const activeCols = ['bsb', 'web', 'asv'].filter((k) => r.cols[k]);
+    const activeCols = BIBLE_VERSIONS.filter((k) => r.cols[k]);
     if (!activeCols.length) {
       r.cols.bsb = true;
       activeCols.push('bsb');
@@ -1112,6 +1510,11 @@
     const hasPrev = !(book.bookNum === 1 && ch === 1);
     const hasNext = !(book.bookNum === engine.books.length && ch === book.chapters);
 
+    const refLabel = r.hlStart
+      ? `${book.name} ${ch}:${r.hlStart}${r.hlEnd && r.hlEnd !== r.hlStart ? '-' + r.hlEnd : ''}`
+      : `${book.name} ${ch}`;
+    const extLinks = externalPassageLinks(refLabel, book.name, ch, r.hlStart || null);
+
     const bookOpts = engine.books.map((b) =>
       `<option value="${b.bookNum}" ${b.bookNum === book.bookNum ? 'selected' : ''}>${esc(b.name)}</option>`
     ).join('');
@@ -1121,13 +1524,17 @@
 
     mainEl.innerHTML = `
       <div class="card">
+        <div class="passage-header-meta">
+          <div style="font-size:18px;font-weight:700;color:var(--gold-ink);">${esc(refLabel)}</div>
+          ${renderExternalLinksHtml(extLinks)}
+        </div>
         <div class="controls-bar">
           <select id="bookSel" class="ctrl" aria-label="Book">${bookOpts}</select>
           <select id="chSel" class="ctrl" aria-label="Chapter">${chOpts}</select>
           <button type="button" class="btn btn-sm" id="prevChBtn" ${hasPrev ? '' : 'disabled'}>&larr; Prev</button>
           <button type="button" class="btn btn-sm" id="nextChBtn" ${hasNext ? '' : 'disabled'}>Next &rarr;</button>
           <div class="chip-row" style="margin-left:auto;">
-            ${['bsb', 'web', 'asv'].map((k) => `
+            ${BIBLE_VERSIONS.map((k) => `
               <button type="button" class="chip ${r.cols[k] ? 'active' : ''}" data-toggle-col="${k}">
                 ${k.toUpperCase()}
               </button>
@@ -1136,7 +1543,7 @@
         </div>
 
         <div class="parallel-header ${colCls}">
-          ${activeCols.map((k) => `<div>${k === 'asv' ? 'ASV (1901)' : k.toUpperCase()}</div>`).join('')}
+          ${activeCols.map((k) => `<div>${BIBLE_LABELS[k]}</div>`).join('')}
         </div>
 
         <div>
@@ -1213,6 +1620,7 @@
         document.getElementById('strBackBtn').addEventListener('click', () => {
           s.selectedId = null;
           renderStrongs();
+          pushViewHistory('push');
         });
         return;
       }
@@ -1294,6 +1702,7 @@
       document.getElementById('topicBackBtn').addEventListener('click', () => {
         st.selectedIdx = null;
         renderTopics(sourceKey);
+        pushViewHistory('push');
       });
       return;
     }
@@ -1343,45 +1752,48 @@
     });
   }
 
-  function renderJosephus() {
-    const arr = engine.data.josephus;
+  function renderSectionedWork(sourceKey) {
+    const meta = SECTIONED_WORKS[sourceKey];
+    const arr = engine.data[sourceKey];
     if (!arr) {
-      mainEl.innerHTML = `<div class="card muted">Loading Works of Josephus…</div>`;
+      mainEl.innerHTML = `<div class="card muted">Loading ${esc(meta.title)}…</div>`;
       return;
     }
-    const st = state.josephus;
+    const st = state[sourceKey];
     if (st.selectedIdx != null && arr[st.selectedIdx]) {
       const item = arr[st.selectedIdx];
       const hasPrev = st.selectedIdx > 0;
       const hasNext = st.selectedIdx + 1 < arr.length;
       mainEl.innerHTML = `
         <div class="controls-bar" style="justify-content:space-between;">
-          <button type="button" class="btn btn-sm" id="josBackBtn">&larr; Back to Index</button>
+          <button type="button" class="btn btn-sm" id="secBackBtn">&larr; Back to Index</button>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-sm" id="josPrevBtn" ${hasPrev ? '' : 'disabled'}>&larr; Prev</button>
-            <button type="button" class="btn btn-sm" id="josNextBtn" ${hasNext ? '' : 'disabled'}>Next &rarr;</button>
+            <button type="button" class="btn btn-sm" id="secPrevBtn" ${hasPrev ? '' : 'disabled'}>&larr; Prev</button>
+            <button type="button" class="btn btn-sm" id="secNextBtn" ${hasNext ? '' : 'disabled'}>Next &rarr;</button>
           </div>
         </div>
         <div class="card">
-          <div class="meta" style="margin-bottom:4px;">${esc(item[0])}</div>
+          <div class="meta" style="margin-bottom:4px;">${esc(meta.title)} · ${esc(item[0])}</div>
+          <h2 style="margin:0 0 10px;color:var(--gold-ink);font-size:20px;">${esc(item[1])}</h2>
           <div class="entry-body">${item[2]}</div>
         </div>
       `;
-      document.getElementById('josBackBtn').addEventListener('click', () => {
+      document.getElementById('secBackBtn').addEventListener('click', () => {
         st.selectedIdx = null;
-        renderJosephus();
+        renderSectionedWork(sourceKey);
+        pushViewHistory('push');
       });
-      document.getElementById('josPrevBtn').addEventListener('click', () => {
-        if (hasPrev) { st.selectedIdx--; renderJosephus(); window.scrollTo(0, 0); }
+      document.getElementById('secPrevBtn').addEventListener('click', () => {
+        if (hasPrev) { st.selectedIdx--; renderSectionedWork(sourceKey); window.scrollTo(0, 0); pushViewHistory('push'); }
       });
-      document.getElementById('josNextBtn').addEventListener('click', () => {
-        if (hasNext) { st.selectedIdx++; renderJosephus(); window.scrollTo(0, 0); }
+      document.getElementById('secNextBtn').addEventListener('click', () => {
+        if (hasNext) { st.selectedIdx++; renderSectionedWork(sourceKey); window.scrollTo(0, 0); pushViewHistory('push'); }
       });
       return;
     }
 
-    const works = Array.from(new Set(arr.map((j) => j[0])));
-    if (!st.work) st.work = works[0] || '';
+    const groups = Array.from(new Set(arr.map((j) => j[0])));
+    if (!st.work || !groups.includes(st.work)) st.work = groups[0] || '';
     const q = st.filter.trim().toLowerCase();
     const list = [];
     for (let i = 0; i < arr.length; i++) {
@@ -1392,35 +1804,39 @@
 
     mainEl.innerHTML = `
       <div class="card">
-        <div class="controls-bar">
-          <select id="josWorkSel" class="ctrl" aria-label="Work">
-            ${works.map((w) => `<option value="${esc(w)}" ${w === st.work ? 'selected' : ''}>${esc(w)}</option>`).join('')}
-          </select>
-          <input id="josFilter" class="search-input" style="max-width:260px;min-height:38px;padding:7px 10px;" type="search" placeholder="Filter chapters..." value="${esc(st.filter)}">
+        <div class="controls-bar" style="justify-content:space-between;">
+          <strong style="color:var(--gold-ink);">${esc(meta.title)}</strong>
+          <span class="meta">${arr.length} sections</span>
         </div>
-        <div class="meta">${list.length} sections</div>
+        <div class="controls-bar" style="margin-bottom:4px;">
+          <select id="secWorkSel" class="ctrl" aria-label="Section group">
+            ${groups.map((w) => `<option value="${esc(w)}" ${w === st.work ? 'selected' : ''}>${esc(w)}</option>`).join('')}
+          </select>
+          <input id="secFilter" class="search-input" style="max-width:260px;min-height:38px;padding:7px 10px;" type="search" placeholder="Filter titles..." value="${esc(st.filter)}">
+        </div>
+        <div class="meta">${list.length} matching sections</div>
       </div>
-      ${list.slice(0, 120).map((it) => `
-        <button type="button" class="result-item" data-jos-open="${it.idx}">
+      ${list.slice(0, 150).map((it) => `
+        <button type="button" class="result-item" data-sec-open="${sourceKey}:${it.idx}">
           <div class="result-ref">${esc(it.title)}</div>
           <div class="meta">${esc(it.work)}</div>
         </button>
       `).join('')}
     `;
 
-    document.getElementById('josWorkSel').addEventListener('change', (e) => {
+    document.getElementById('secWorkSel').addEventListener('change', (e) => {
       st.work = e.target.value;
       st.filter = '';
-      renderJosephus();
+      renderSectionedWork(sourceKey);
     });
-    const fi = document.getElementById('josFilter');
+    const fi = document.getElementById('secFilter');
     fi.addEventListener('input', () => {
       st.filter = fi.value;
       clearTimeout(fi._t);
       fi._t = setTimeout(() => {
         const pos = fi.selectionStart;
-        renderJosephus();
-        const nf = document.getElementById('josFilter');
+        renderSectionedWork(sourceKey);
+        const nf = document.getElementById('secFilter');
         if (nf) { nf.focus(); try { nf.setSelectionRange(pos, pos); } catch (_) {} }
       }, 160);
     });
@@ -1430,10 +1846,16 @@
   // Event Delegation & Modals
   // ---------------------------------------------------------------------------
   brandHome.addEventListener('click', () => {
-    state.searchResult = null;
+    clearSearchCache();
     searchInput.value = '';
     clearSearchBtn.classList.add('hidden');
-    setTab('search');
+    setTab('search', { scrollY: 0, history: 'push' });
+  });
+
+  backToSearchBtn.addEventListener('click', () => {
+    if (!restoreCachedSearch(null, 'push')) {
+      setTab('search', { scrollY: 0, history: 'push' });
+    }
   });
 
   searchForm.addEventListener('submit', (e) => {
@@ -1446,14 +1868,23 @@
   clearSearchBtn.addEventListener('click', () => {
     searchInput.value = '';
     clearSearchBtn.classList.add('hidden');
-    state.searchResult = null;
-    setTab('search');
+    clearSearchCache();
+    setTab('search', { scrollY: 0, history: 'push' });
     searchInput.focus();
   });
 
   tabsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.tab');
-    if (btn && btn.dataset.tab) setTab(btn.dataset.tab);
+    if (btn && btn.dataset.tab) {
+      if (btn.dataset.tab === 'search') {
+        const cached = loadSearchCache();
+        if (cached && state.tab !== 'search') {
+          restoreCachedSearch(cached.scrollY || 0, 'push');
+          return;
+        }
+      }
+      setTab(btn.dataset.tab);
+    }
   });
 
   strongsModalClose.addEventListener('click', closeStrongsModal);
@@ -1474,7 +1905,7 @@
   });
 
   mainEl.addEventListener('click', (e) => {
-    // Intercept Nave's / Torrey's embedded scripture reference links
+    // Intercept embedded scripture reference links & Strong's links
     const link = e.target.closest('a');
     if (link) {
       const sid = link.dataset.sid;
@@ -1484,7 +1915,18 @@
         return;
       }
       const href = link.getAttribute('href') || '';
-      if (href.includes('ASV_Bible_Searchable.html') || link.classList.contains('sref')) {
+      if (link.target === '_blank' && /^https?:\/\//i.test(href)) {
+        // Allow outbound online-only links (Bible Gateway, Bible Hub) to open normally
+        return;
+      }
+      if (
+        href.includes('ASV_Bible_Searchable.html') ||
+        href.includes('BSB_Bible_Searchable.html') ||
+        href.includes('WEB_Bible_Searchable.html') ||
+        href.includes('YLT_Bible_Searchable.html') ||
+        link.classList.contains('sref') ||
+        link.classList.contains('scrip-link')
+      ) {
         e.preventDefault();
         let refStr = link.dataset.ref || '';
         if (!refStr && href.includes('?q=')) {
@@ -1522,7 +1964,10 @@
     const sFilter = e.target.closest('[data-sfilter]');
     if (sFilter) {
       state.searchFilter = sFilter.dataset.sfilter;
+      state.searchScrollY = 0;
+      saveSearchCache();
       renderSearch();
+      pushViewHistory('replace');
       return;
     }
     const openCh = e.target.closest('[data-open-ch]');
@@ -1539,11 +1984,12 @@
     const tCol = e.target.closest('[data-toggle-col]');
     if (tCol) {
       const k = tCol.dataset.toggleCol;
-      const enabledCount = ['bsb', 'web', 'asv'].filter((x) => state.reader.cols[x]).length;
+      const enabledCount = BIBLE_VERSIONS.filter((x) => state.reader.cols[x]).length;
       if (state.reader.cols[k] && enabledCount <= 1) return; // keep at least 1 column visible
       state.reader.cols[k] = !state.reader.cols[k];
       saveColsPref();
-      renderReader();
+      if (state.tab === 'reader') renderReader();
+      else renderSearch();
       return;
     }
     const sidBtn = e.target.closest('[data-sid]');
@@ -1562,6 +2008,7 @@
       state.strongs.selectedId = sSel.dataset.strSelect;
       renderStrongs();
       window.scrollTo(0, 0);
+      pushViewHistory('push');
       return;
     }
     const tLet = e.target.closest('[data-tletter]');
@@ -1578,25 +2025,42 @@
       state[src].selectedIdx = parseInt(idx, 10);
       renderTopics(src);
       window.scrollTo(0, 0);
+      pushViewHistory('push');
       return;
     }
     const oNaves = e.target.closest('[data-open-naves]');
     if (oNaves) {
+      captureSearchScroll();
       state.naves.selectedIdx = parseInt(oNaves.dataset.openNaves, 10);
       setTab('naves');
       return;
     }
     const oTor = e.target.closest('[data-open-torreys]');
     if (oTor) {
+      captureSearchScroll();
       state.torreys.selectedIdx = parseInt(oTor.dataset.openTorreys, 10);
       setTab('torreys');
       return;
     }
-    const oJos = e.target.closest('[data-open-josephus], [data-jos-open]');
-    if (oJos) {
-      const idx = parseInt(oJos.dataset.openJosephus || oJos.dataset.josOpen, 10);
-      state.josephus.selectedIdx = idx;
-      setTab('josephus');
+    const oWork = e.target.closest('[data-open-work]');
+    if (oWork) {
+      captureSearchScroll();
+      const [sk, idx] = oWork.dataset.openWork.split(':');
+      if (SECTIONED_WORKS[sk]) {
+        state[sk].selectedIdx = parseInt(idx, 10);
+        setTab(sk);
+      }
+      return;
+    }
+    const oSec = e.target.closest('[data-sec-open]');
+    if (oSec) {
+      const [sk, idx] = oSec.dataset.secOpen.split(':');
+      if (SECTIONED_WORKS[sk]) {
+        state[sk].selectedIdx = parseInt(idx, 10);
+        renderSectionedWork(sk);
+        window.scrollTo(0, 0);
+        pushViewHistory('push');
+      }
       return;
     }
   });
@@ -1698,7 +2162,6 @@
       banner.classList.add('hidden');
     });
 
-    // iOS Safari tip (detect iPhone/iPad & non-Safari in-app browsers)
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|FBAN|FBAV|Instagram/.test(ua);
@@ -1719,7 +2182,6 @@
   function setupServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
 
-    // Request persistent storage gracefully when supported
     if (navigator.storage && typeof navigator.storage.persist === 'function') {
       navigator.storage.persist().catch(() => {});
     }
@@ -1779,6 +2241,9 @@
 
   // Boot
   renderHome();
+  loadSearchCache();
+  updateBackBar();
+  pushViewHistory('replace');
   setupInstallBanner();
   setupServiceWorker();
   loadAllData();

@@ -1,7 +1,7 @@
 {
   "name": "Bible & Reference Study",
   "short_name": "Bible Study",
-  "description": "100% offline parallel Bible (BSB, WEB, ASV) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, and Works of Flavius Josephus.",
+  "description": "100% offline 12-work parallel Bible & reference library: BSB, WEB, ASV (1901), YLT (1898), Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, Josephus, McGarvey's Acts & Fourfold Gospel, People's New Testament, and Eusebius' Ecclesiastical History.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

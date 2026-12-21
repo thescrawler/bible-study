@@ -484,6 +484,7 @@ select.ctrl:focus {
 .cols-1 { grid-template-columns: 1fr; }
 .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .verse-row {
   display: grid;
@@ -528,11 +529,11 @@ select.ctrl:focus {
 }
 
 /* Mobile stacking for parallel view */
-@media (max-width: 720px) {
+@media (max-width: 739px) {
   .parallel-header {
     display: none;
   }
-  .cols-2, .cols-3 {
+  .cols-2, .cols-3, .cols-4 {
     grid-template-columns: 1fr;
     gap: 8px;
   }
@@ -759,4 +760,86 @@ mark {
   border-top: 1px solid var(--border-soft);
   max-width: 1120px;
   margin: 0 auto;
+}
+
+/* Sticky Back-to-Search Bar (v0.2.0) */
+.back-bar {
+  background: rgba(216, 154, 20, 0.12);
+  border-bottom: 1px solid rgba(216, 154, 20, 0.38);
+  padding: 6px 12px;
+}
+.back-bar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.back-btn {
+  border-color: rgba(216, 154, 20, 0.55);
+  color: var(--gold-ink);
+  background: var(--card);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.back-btn:hover {
+  background: rgba(216, 154, 20, 0.2);
+}
+.back-meta {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Online-only outbound links (NASB, NKJV, Bible Hub) */
+.ext-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ext-label {
+  font-size: 11px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--card-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ext-link:hover {
+  color: var(--gold-ink);
+  border-color: var(--gold);
+  background: var(--hover);
+  text-decoration: none;
+}
+.passage-header-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.entry-body a.scrip-link {
+  color: var(--gold-ink);
+  border-bottom: 1px dotted rgba(243, 196, 90, 0.45);
+}
+.entry-body a.scrip-link:hover {
+  text-decoration: none;
+  border-bottom-style: solid;
 }
