@@ -843,3 +843,229 @@ mark {
   text-decoration: none;
   border-bottom-style: solid;
 }
+
+/* =========================================================================
+   v0.3.0 Additions: PD Sources Badge/Modal, Scripture-First Banner, Commentaries
+   ========================================================================= */
+
+.pd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold-ink);
+  background: rgba(216, 154, 20, 0.14);
+  border: 1px solid rgba(216, 154, 20, 0.42);
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pd-badge:hover {
+  background: rgba(216, 154, 20, 0.25);
+  border-color: var(--gold);
+}
+
+.footer-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--gold-ink);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footer-link-btn:hover {
+  color: var(--paper);
+}
+
+.scripture-first-banner {
+  background: rgba(216, 154, 20, 0.08);
+  border-bottom: 1px solid rgba(216, 154, 20, 0.24);
+  padding: 7px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.scripture-first-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.4;
+}
+.scripture-first-label {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--gold-ink);
+  background: rgba(216, 154, 20, 0.18);
+  border: 1px solid rgba(216, 154, 20, 0.4);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.modal-wide {
+  max-width: 720px;
+}
+
+.sources-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--gold-ink);
+  margin: 14px 0 6px;
+}
+.sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.source-item {
+  background: var(--card-alt);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.source-item strong {
+  color: var(--paper);
+}
+.source-meta {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.source-callout {
+  background: rgba(20, 62, 120, 0.22);
+  border: 1px solid rgba(140, 184, 245, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--paper);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+/* Optional Commentary Packs UI */
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pack-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pack-card.loaded {
+  border-color: rgba(62, 163, 107, 0.55);
+}
+.pack-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pack-title {
+  color: var(--gold-ink);
+  font-weight: 700;
+  font-size: 15px;
+  margin: 0;
+}
+.pack-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pack-status-ready {
+  background: rgba(62, 163, 107, 0.16);
+  color: var(--ok);
+  border: 1px solid rgba(62, 163, 107, 0.45);
+}
+.pack-status-cached {
+  background: rgba(216, 154, 20, 0.16);
+  color: var(--gold-ink);
+  border: 1px solid rgba(216, 154, 20, 0.42);
+}
+.pack-status-opt {
+  background: #27211a;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.pack-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.pack-msg {
+  font-size: 12px;
+  color: var(--gold-ink);
+  line-height: 1.35;
+}
+.file-btn-wrap {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+}
+.file-btn-wrap input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.comm-entry {
+  background: var(--card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.comm-entry-ref {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-ink);
+  background: rgba(216, 154, 20, 0.16);
+  border: 1px solid rgba(216, 154, 20, 0.4);
+  border-radius: 5px;
+  padding: 1px 7px;
+  margin-bottom: 6px;
+}
+.comm-entry-body {
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--paper);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+@media (max-width: 739px) {
+  .pd-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+}

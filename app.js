@@ -1,4 +1,4 @@
-/* Bible & Reference Study PWA — Client Application v0.2.0
+/* Bible & Reference Study PWA — Client Application v0.3.0
  * 100% offline, zero external dependencies, strictly relative paths.
  */
 (function (global) {
@@ -1229,6 +1229,7 @@
     }
     switch (state.tab) {
       case 'reader': renderReader(); break;
+      case 'commentaries': renderCommentaries(); break;
       case 'strongs': renderStrongs(); break;
       case 'naves': renderTopics('naves'); break;
       case 'torreys': renderTopics('torreys'); break;
@@ -1249,6 +1250,11 @@
       </div>
 
       <div class="quick-grid">
+        <button type="button" class="tile" data-goto="commentaries">
+          <span class="badge badge-gold">4 Optional Packs</span>
+          <div class="tile-title">Classic Commentaries</div>
+          <p class="tile-desc">Optional downloadable PD packs: Barnes' NT Notes, Matthew Henry, Adam Clarke, and Matthew Poole.</p>
+        </button>
         <button type="button" class="tile" data-goto="reader">
           <span class="badge badge-gold">66 Books · 4 Parallel</span>
           <div class="tile-title">BSB | WEB | ASV | YLT</div>
@@ -2239,12 +2245,487 @@
     });
   }
 
+
+  // ---------------------------------------------------------------------------
+  // v0.3.0 — Public Domain Sources Modal & Optional Commentary Packs
+  // ---------------------------------------------------------------------------
+  const COMMENTARY_CACHE_NAME = 'bible-study-commentaries-v1';
+
+  const CORE_SOURCES_META = [
+    { title: 'Berean Standard Bible (BSB)', year: '2023 (Public Domain)', source: 'Berean Bible Translation Committee / Bible Hub / OpenBible.com (CC0 / PD)' },
+    { title: 'World English Bible (WEB)', year: '2000–2024 (Public Domain)', source: 'Michael Paul Johnson / eBible.org (ASV 1901 base)' },
+    { title: 'American Standard Version (ASV)', year: '1901', source: 'Public Domain (U.S. copyright expired)' },
+    { title: "Young's Literal Translation (YLT)", year: '1898', source: 'Robert Young — Public Domain' },
+    { title: "Strong's Exhaustive Concordance (Hebrew & Greek)", year: '1890', source: 'James Strong — Public Domain' },
+    { title: "Nave's Topical Bible", year: '1896', source: 'Orville J. Nave — Public Domain' },
+    { title: "Torrey's New Topical Textbook", year: '1897', source: 'R. A. Torrey — Public Domain' },
+    { title: 'Works of Flavius Josephus', year: '1737 (Whiston trans.)', source: 'William Whiston translation — Public Domain' },
+    { title: "McGarvey's Commentary on Acts", year: '1872 / 1892', source: 'J. W. McGarvey — Public Domain' },
+    { title: "McGarvey & Pendleton's The Fourfold Gospel", year: '1914', source: 'J. W. McGarvey & P. Y. Pendleton — Public Domain' },
+    { title: "The People's New Testament", year: '1891', source: 'B. W. Johnson — Public Domain' },
+    { title: "Eusebius' Ecclesiastical History", year: '1890 (McGiffert trans.)', source: 'Arthur C. McGiffert (NPNF2-01) — Public Domain' },
+  ];
+
+  const COMMENTARY_PACK_META = [
+    {
+      id: 'barnes',
+      title: "Barnes' Notes on the New Testament",
+      short: 'Barnes',
+      author: 'Albert Barnes',
+      year: '1832–1851',
+      scope: 'NT only (27 books · 260 ch · 7,457 entries)',
+      url: './data/commentaries/barnes_data.js',
+      sizeLabel: '14.5 MB JS (4.9 MB zip)',
+      source: "CrossWire SWORD 'Barnes' module via HelloAO Free Use Bible API",
+      note: 'Greek/Hebrew notes and cross-references preserved. OT notes are not in the CrossWire Barnes module.',
+    },
+    {
+      id: 'matthew_henry_ot1',
+      title: "Matthew Henry's Commentary — OT1 (Gen–Est)",
+      short: 'Henry OT1',
+      author: 'Matthew Henry',
+      year: '1708–1710',
+      scope: 'Genesis–Esther (17 books · 453 ch/intros · 1,847 entries)',
+      url: './data/commentaries/matthew_henry_ot1_data.js',
+      sizeLabel: '8.7 MB JS (3.0 MB zip)',
+      source: "CrossWire SWORD 'MHC' v2.2 (CCEL / Logos PD text via samueldotj/bible-commentaries)",
+      note: 'Law & Historical books (inline KJV text stripped to stay lean).',
+    },
+    {
+      id: 'matthew_henry_ot2',
+      title: "Matthew Henry's Commentary — OT2 (Job–Mal)",
+      short: 'Henry OT2',
+      author: 'Matthew Henry',
+      year: '1708–1710',
+      scope: 'Job–Malachi (22 books · 514 ch/intros · 2,373 entries)',
+      url: './data/commentaries/matthew_henry_ot2_data.js',
+      sizeLabel: '12.7 MB JS (4.4 MB zip)',
+      source: "CrossWire SWORD 'MHC' v2.2 (CCEL / Logos PD text via samueldotj/bible-commentaries)",
+      note: 'Wisdom & Prophets (inline KJV text stripped to stay lean).',
+    },
+    {
+      id: 'matthew_henry_nt',
+      title: "Matthew Henry's Commentary — NT (Mat–Rev)",
+      short: 'Henry NT',
+      author: 'Matthew Henry',
+      year: '1708–1710',
+      scope: 'New Testament (27 books · 283 ch/intros · 1,264 entries)',
+      url: './data/commentaries/matthew_henry_nt_data.js',
+      sizeLabel: '12.0 MB JS (4.1 MB zip)',
+      source: "CrossWire SWORD 'MHC' v2.2 (CCEL / Logos PD text via samueldotj/bible-commentaries)",
+      note: 'Complete New Testament exposition (inline KJV text stripped to stay lean).',
+    },
+    {
+      id: 'adam_clarke',
+      title: "Adam Clarke's Commentary & Critical Notes",
+      short: 'Adam Clarke',
+      author: 'Adam Clarke',
+      year: '1810–1826',
+      scope: 'Whole Bible (66 books · 1,189 ch · 22,077 entries)',
+      url: './data/commentaries/adam_clarke_data.js',
+      sizeLabel: '19.5 MB JS (7.1 MB zip)',
+      source: "CrossWire SWORD 'Clarke' module / Wikisource via HelloAO Free Use Bible API",
+      note: 'Original Hebrew and Greek lexical notes preserved verbatim.',
+    },
+    {
+      id: 'matthew_poole',
+      title: "Matthew Poole's English Annotations",
+      short: 'Matthew Poole',
+      author: 'Matthew Poole (and colleagues)',
+      year: '1683–1685',
+      scope: 'Whole Bible (66 books · 1,252 ch/intros · 27,136 entries)',
+      url: './data/commentaries/matthew_poole_data.js',
+      sizeLabel: '19.0 MB JS (6.4 MB zip)',
+      source: 'BibleSupport e-Sword module via samueldotj/bible-commentaries',
+      note: "Includes 882 Unicode Greek runs; 110 Hebrew runs appear as [Hebrew] beside Poole's transliteration.",
+    },
+  ];
+
+  const BOOK_CODE_TO_NUM = {
+    GEN:1, EXO:2, LEV:3, NUM:4, DEU:5, JOS:6, JDG:7, RUT:8, '1SA':9, '2SA':10,
+    '1KI':11, '2KI':12, '1CH':13, '2CH':14, EZR:15, NEH:16, EST:17, JOB:18, PSA:19, PRO:20,
+    ECC:21, SNG:22, ISA:23, JER:24, LAM:25, EZK:26, DAN:27, HOS:28, JOL:29, AMO:30,
+    OBA:31, JON:32, MIC:33, NAM:34, HAB:35, ZEP:36, HAG:37, ZEC:38, MAL:39,
+    MAT:40, MRK:41, LUK:42, JHN:43, ACT:44, ROM:45, '1CO':46, '2CO':47, GAL:48, EPH:49,
+    PHP:50, COL:51, '1TH':52, '2TH':53, '1TI':54, '2TI':55, TIT:56, PHM:57, HEB:58, JAS:59,
+    '1PE':60, '2PE':61, '1JN':62, '2JN':63, '3JN':64, JUD:65, REV:66,
+  };
+
+  const commState = {
+    activePackId: 'barnes',
+    bookCode: 'MAT',
+    chapter: '1',
+    cachedIds: new Set(),
+    busyId: null,
+    messages: {},
+  };
+
+  function getLoadedCommentaryPack(id) {
+    return (global.COMMENTARY_PACKS && global.COMMENTARY_PACKS[id]) || null;
+  }
+
+  async function refreshCommentaryCacheStatus() {
+    if (!('caches' in window)) return;
+    try {
+      const ccache = await caches.open(COMMENTARY_CACHE_NAME);
+      const found = new Set();
+      await Promise.all(
+        COMMENTARY_PACK_META.map(async (m) => {
+          const hit = await ccache.match(m.url, { ignoreSearch: true });
+          if (hit) found.add(m.id);
+        })
+      );
+      commState.cachedIds = found;
+    } catch (_) {}
+  }
+
+  function readCommentaryData(id, jsText) {
+    const prefix = 'window.COMMENTARY_PACKS=window.COMMENTARY_PACKS||{};\n'
+      + 'window.COMMENTARY_PACKS[' + JSON.stringify(id) + ']=';
+    const text = jsText.trim();
+    if (!text.startsWith(prefix) || !text.endsWith(';')) {
+      throw new Error('Invalid commentary pack for "' + id + '".');
+    }
+    const pack = JSON.parse(text.slice(prefix.length, -1));
+    if (!pack || pack.id !== id || !pack.books || typeof pack.books !== 'object'
+        || Array.isArray(pack.books) || !Object.keys(pack.books).length) {
+      throw new Error('The commentary pack does not contain books for "' + id + '".');
+    }
+    return pack;
+  }
+
+  function registerCommentaryPack(id, pack) {
+    if (!global.COMMENTARY_PACKS) global.COMMENTARY_PACKS = Object.create(null);
+    global.COMMENTARY_PACKS[id] = pack;
+  }
+
+  async function loadCommentaryPack(id, opts) {
+    const meta = COMMENTARY_PACK_META.find((m) => m.id === id);
+    if (!meta) return;
+    commState.busyId = id;
+    commState.messages[id] = 'Downloading and caching offline…';
+    if (state.tab === 'commentaries') renderCommentaries();
+
+    try {
+      let pack = null;
+      if ('caches' in window && !(opts && opts.forceNetwork)) {
+        const ccache = await caches.open(COMMENTARY_CACHE_NAME);
+        const cached = await ccache.match(meta.url, { ignoreSearch: true });
+        if (cached) {
+          pack = readCommentaryData(id, await cached.text());
+        }
+      }
+      if (!pack) {
+        const res = await fetch(meta.url);
+        if (!res.ok) {
+          throw new Error(
+            res.status === 404
+              ? 'Pack file not hosted yet at ' + meta.url + ' — use "Load local .js" below or upload the pack zip.'
+              : 'HTTP ' + res.status
+          );
+        }
+        const resClone = res.clone();
+        pack = readCommentaryData(id, await res.text());
+        if ('caches' in window) {
+          const ccache = await caches.open(COMMENTARY_CACHE_NAME);
+          await ccache.put(meta.url, resClone);
+          commState.cachedIds.add(id);
+        }
+      }
+      registerCommentaryPack(id, pack);
+      commState.activePackId = id;
+      const loaded = getLoadedCommentaryPack(id);
+      if (loaded && loaded.books) {
+        const keys = Object.keys(loaded.books);
+        if (!loaded.books[commState.bookCode] && keys.length) {
+          commState.bookCode = keys[0];
+          const chs = Object.keys(loaded.books[commState.bookCode].chapters || {});
+          commState.chapter = chs[0] || '1';
+        }
+      }
+      commState.messages[id] = 'Loaded and ready offline.';
+    } catch (err) {
+      commState.messages[id] = String(err.message || err);
+    } finally {
+      commState.busyId = null;
+      if (state.tab === 'commentaries') renderCommentaries();
+    }
+  }
+
+  async function removeCommentaryPack(id) {
+    const meta = COMMENTARY_PACK_META.find((m) => m.id === id);
+    if (!meta) return;
+    if ('caches' in window) {
+      try {
+        const ccache = await caches.open(COMMENTARY_CACHE_NAME);
+        await ccache.delete(meta.url, { ignoreSearch: true });
+      } catch (_) {}
+    }
+    commState.cachedIds.delete(id);
+    if (global.COMMENTARY_PACKS) {
+      delete global.COMMENTARY_PACKS[id];
+    }
+    commState.messages[id] = 'Removed from device cache.';
+    if (state.tab === 'commentaries') renderCommentaries();
+  }
+
+  async function loadLocalCommentaryFile(id, file) {
+    if (!file) return;
+    commState.busyId = id;
+    commState.messages[id] = 'Reading local file ' + file.name + '…';
+    if (state.tab === 'commentaries') renderCommentaries();
+    try {
+      const text = await file.text();
+      registerCommentaryPack(id, readCommentaryData(id, text));
+      commState.activePackId = id;
+      const loaded = getLoadedCommentaryPack(id);
+      const keys = Object.keys((loaded && loaded.books) || {});
+      if (keys.length && (!loaded.books[commState.bookCode])) {
+        commState.bookCode = keys[0];
+        const chs = Object.keys(loaded.books[commState.bookCode].chapters || {});
+        commState.chapter = chs[0] || '1';
+      }
+      commState.messages[id] = 'Loaded from local file (' + file.name + ').';
+    } catch (err) {
+      commState.messages[id] = String(err.message || err);
+    } finally {
+      commState.busyId = null;
+      if (state.tab === 'commentaries') renderCommentaries();
+    }
+  }
+
+  function renderCommentaries() {
+    let html = `
+      <div class="card hero" style="padding:14px 16px;">
+        <h1 style="font-size:19px;margin-bottom:4px;">Public-Domain Commentary Packs</h1>
+        <p style="margin:0;font-size:13.5px;">These large historical commentaries are kept outside the core precache so the app stays fast and lean. Download any pack you want for offline use (stored in a separate persistent cache across app updates), or side-load a pack <code>.js</code> file from disk.</p>
+      </div>
+      <div class="pack-grid">
+    `;
+
+    for (const m of COMMENTARY_PACK_META) {
+      const loaded = getLoadedCommentaryPack(m.id);
+      const isCached = commState.cachedIds.has(m.id);
+      const isBusy = commState.busyId === m.id;
+      const isActive = commState.activePackId === m.id && !!loaded;
+      const statusBadge = loaded
+        ? '<span class="pack-status pack-status-ready">Loaded</span>'
+        : isCached
+          ? '<span class="pack-status pack-status-cached">Cached</span>'
+          : '<span class="pack-status pack-status-opt">Optional</span>';
+
+      html += `
+        <div class="pack-card ${loaded ? 'loaded' : ''}">
+          <div class="pack-head">
+            <h3 class="pack-title">${esc(m.title)}</h3>
+            ${statusBadge}
+          </div>
+          <div class="pack-meta">
+            <strong>${esc(m.author)}</strong> · ${esc(m.year)}<br>
+            ${esc(m.scope)}<br>
+            Size: ${esc(m.sizeLabel)}<br>
+            <span style="color:var(--dim);">${esc(m.note)}</span>
+          </div>
+          ${commState.messages[m.id] ? `<div class="pack-msg">${esc(commState.messages[m.id])}</div>` : ''}
+          <div class="pack-actions">
+            ${loaded
+              ? `<button type="button" class="btn btn-sm ${isActive ? 'btn-gold' : ''}" data-comm-open="${esc(m.id)}">${isActive ? 'Viewing' : 'Browse'}</button>`
+              : `<button type="button" class="btn btn-gold btn-sm" data-comm-load="${esc(m.id)}" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Loading…' : (isCached ? 'Open Cached Pack' : 'Download Offline')}</button>`
+            }
+            <label class="btn btn-sm file-btn-wrap" ${isBusy ? 'style="opacity:0.5;pointer-events:none;"' : ''}>
+              Load local .js
+              <input type="file" accept=".js,text/javascript" data-comm-file="${esc(m.id)}">
+            </label>
+            ${(loaded || isCached)
+              ? `<button type="button" class="btn btn-ghost btn-sm" data-comm-remove="${esc(m.id)}" ${isBusy ? 'disabled' : ''}>Remove</button>`
+              : ''
+            }
+          </div>
+        </div>
+      `;
+    }
+    html += `</div>`;
+
+    const activePack = getLoadedCommentaryPack(commState.activePackId);
+    if (activePack && activePack.books) {
+      const bookCodes = Object.keys(activePack.books);
+      if (!activePack.books[commState.bookCode] && bookCodes.length) {
+        commState.bookCode = bookCodes[0];
+      }
+      const bookObj = activePack.books[commState.bookCode];
+      const chKeys = Object.keys((bookObj && bookObj.chapters) || {}).sort((a, b) => Number(a) - Number(b));
+      if (!chKeys.includes(String(commState.chapter)) && chKeys.length) {
+        commState.chapter = chKeys[0];
+      }
+      const entries = (bookObj && bookObj.chapters && bookObj.chapters[String(commState.chapter)]) || [];
+      const bNum = BOOK_CODE_TO_NUM[commState.bookCode] || 1;
+      const chInt = parseInt(commState.chapter, 10) || 1;
+
+      html += `
+        <div class="card">
+          <div class="passage-header-meta">
+            <div>
+              <span class="badge badge-gold">${esc(activePack.short)}</span>
+              <strong style="margin-left:6px;color:var(--gold-ink);">${esc(bookObj ? bookObj.name : '')} ${commState.chapter === '0' ? '— Book Intro' : 'Chapter ' + esc(commState.chapter)}</strong>
+            </div>
+            ${commState.chapter !== '0'
+              ? `<button type="button" class="btn btn-sm" id="commOpenReaderBtn">Read in Parallel Reader &nearr;</button>`
+              : ''
+            }
+          </div>
+          <div class="controls-bar">
+            <select id="commBookSel" class="ctrl" aria-label="Commentary book">
+              ${bookCodes.map((code) => `<option value="${esc(code)}" ${code === commState.bookCode ? 'selected' : ''}>${esc(activePack.books[code].name)}</option>`).join('')}
+            </select>
+            <select id="commChSel" class="ctrl" aria-label="Commentary chapter">
+              ${chKeys.map((c) => `<option value="${esc(c)}" ${String(c) === String(commState.chapter) ? 'selected' : ''}>${c === '0' ? 'Book Intro' : 'Ch. ' + esc(c)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-sm" id="commPrevBtn" ${chKeys.indexOf(String(commState.chapter)) <= 0 ? 'disabled' : ''}>&larr; Prev</button>
+            <button type="button" class="btn btn-sm" id="commNextBtn" ${chKeys.indexOf(String(commState.chapter)) >= chKeys.length - 1 ? 'disabled' : ''}>Next &rarr;</button>
+          </div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:10px;">
+            ${entries.length} note${entries.length === 1 ? '' : 's'} · Source: ${esc(activePack.source || 'Public Domain')}
+          </div>
+          <div>
+            ${entries.map((e) => `
+              <div class="comm-entry">
+                <span class="comm-entry-ref">${esc(e.ref === 'Intro' || e.ref === 'Book Intro' ? e.ref : 'v. ' + e.ref)}</span>
+                <div class="comm-entry-body">${esc(e.text)}</div>
+              </div>
+            `).join('') || '<p class="muted">No entries for this chapter.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    mainEl.innerHTML = html;
+
+    mainEl.querySelectorAll('[data-comm-load]').forEach((btn) => {
+      btn.addEventListener('click', () => loadCommentaryPack(btn.dataset.commLoad));
+    });
+    mainEl.querySelectorAll('[data-comm-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        commState.activePackId = btn.dataset.commOpen;
+        renderCommentaries();
+      });
+    });
+    mainEl.querySelectorAll('[data-comm-remove]').forEach((btn) => {
+      btn.addEventListener('click', () => removeCommentaryPack(btn.dataset.commRemove));
+    });
+    mainEl.querySelectorAll('[data-comm-file]').forEach((inp) => {
+      inp.addEventListener('change', (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (f) loadLocalCommentaryFile(inp.dataset.commFile, f);
+      });
+    });
+
+    const bSel = document.getElementById('commBookSel');
+    const cSel = document.getElementById('commChSel');
+    const prevBtn = document.getElementById('commPrevBtn');
+    const nextBtn = document.getElementById('commNextBtn');
+    const openReaderBtn = document.getElementById('commOpenReaderBtn');
+    if (bSel && activePack) {
+      bSel.addEventListener('change', () => {
+        commState.bookCode = bSel.value;
+        const chs = Object.keys(activePack.books[commState.bookCode].chapters || {}).sort((a, b) => Number(a) - Number(b));
+        commState.chapter = chs[0] || '1';
+        renderCommentaries();
+      });
+    }
+    if (cSel) {
+      cSel.addEventListener('change', () => {
+        commState.chapter = cSel.value;
+        renderCommentaries();
+      });
+    }
+    if (prevBtn && activePack) {
+      prevBtn.addEventListener('click', () => {
+        const chs = Object.keys(activePack.books[commState.bookCode].chapters || {}).sort((a, b) => Number(a) - Number(b));
+        const idx = chs.indexOf(String(commState.chapter));
+        if (idx > 0) { commState.chapter = chs[idx - 1]; renderCommentaries(); window.scrollTo(0, 0); }
+      });
+    }
+    if (nextBtn && activePack) {
+      nextBtn.addEventListener('click', () => {
+        const chs = Object.keys(activePack.books[commState.bookCode].chapters || {}).sort((a, b) => Number(a) - Number(b));
+        const idx = chs.indexOf(String(commState.chapter));
+        if (idx >= 0 && idx < chs.length - 1) { commState.chapter = chs[idx + 1]; renderCommentaries(); window.scrollTo(0, 0); }
+      });
+    }
+    if (openReaderBtn) {
+      openReaderBtn.addEventListener('click', () => {
+        const bNum = BOOK_CODE_TO_NUM[commState.bookCode] || 1;
+        const chInt = parseInt(commState.chapter, 10) || 1;
+        openInReader(bNum, chInt, null, null, 'push');
+      });
+    }
+  }
+
+  function openSourcesModal() {
+    const modal = document.getElementById('sourcesModal');
+    const body = document.getElementById('sourcesModalBody');
+    if (!modal || !body) return;
+    body.innerHTML = `
+      <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">
+        Every text bundled in this app is confirmed <strong>Public Domain</strong>. Zero copyrighted Bible translations or study notes are stored locally or cached offline.
+      </p>
+      <div class="sources-section-title">Core Bundled Library (12 Public-Domain Works)</div>
+      <div class="sources-list">
+        ${CORE_SOURCES_META.map((s) => `
+          <div class="source-item">
+            <strong>${esc(s.title)}</strong> <span style="color:var(--gold-ink);font-size:12px;">· ${esc(s.year)}</span>
+            <div class="source-meta">${esc(s.source)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="sources-section-title">Optional Downloadable Commentary Packs (4 Public-Domain Works)</div>
+      <div class="sources-list">
+        ${COMMENTARY_PACK_META.map((c) => `
+          <div class="source-item">
+            <strong>${esc(c.title)}</strong> <span style="color:var(--gold-ink);font-size:12px;">· ${esc(c.year)}</span>
+            <div class="source-meta">${esc(c.scope)} · ${esc(c.source)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="source-callout">
+        <strong>Online-Only Copyrighted Translations (NASB &amp; NKJV):</strong><br>
+        Neither the New American Standard Bible (NASB) nor the New King James Version (NKJV) is bundled or cached in this PWA. Buttons for <strong>NASB &nearr;</strong>, <strong>NKJV &nearr;</strong>, and <strong>Bible Hub &nearr;</strong> are outbound links that open external websites only when you are online.
+      </div>
+    `;
+    modal.classList.remove('hidden');
+  }
+
+  function closeSourcesModal() {
+    const modal = document.getElementById('sourcesModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function setupSourcesModal() {
+    const openBtn = document.getElementById('sourcesBadgeBtn');
+    const footerBtn = document.getElementById('footerSourcesBtn');
+    const closeBtn = document.getElementById('sourcesModalClose');
+    const modal = document.getElementById('sourcesModal');
+    if (openBtn) openBtn.addEventListener('click', openSourcesModal);
+    if (footerBtn) footerBtn.addEventListener('click', openSourcesModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeSourcesModal);
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeSourcesModal();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSourcesModal();
+    });
+  }
+
   // Boot
   renderHome();
   loadSearchCache();
   updateBackBar();
   pushViewHistory('replace');
   setupInstallBanner();
+  setupSourcesModal();
+  refreshCommentaryCacheStatus();
   setupServiceWorker();
   loadAllData();
 })(typeof globalThis !== 'undefined' ? globalThis : window);
