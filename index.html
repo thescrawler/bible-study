@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141414">
-  <meta name="description" content="100% offline 12-work parallel Bible (BSB, WEB, ASV, YLT) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, Josephus, McGarvey's Acts &amp; Fourfold Gospel, People's New Testament, and Eusebius' Ecclesiastical History.">
+  <meta name="description" content="100% offline public-domain 12-work parallel Bible (BSB, WEB, ASV, YLT) with Strong's Concordance, Nave's Topical Bible, Torrey's Topical Textbook, Josephus, McGarvey's Acts &amp; Fourfold Gospel, People's New Testament, Eusebius, and optional downloadable commentary packs.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Bible Study">
@@ -33,10 +33,13 @@
         <div class="brand" id="brandHome" role="button" tabindex="0">
           <img src="./icons/icon-192.png" alt="" class="brand-icon">
           <span>Bible &amp; Reference Study</span>
-          <span class="brand-sub">· v0.2.0</span>
+          <span class="brand-sub">· v0.3.0</span>
         </div>
         <div class="status-pills">
-          <span id="offlinePill" class="offline-pill hidden" title="All 12 data files are cached for airplane-mode use">
+          <button id="sourcesBadgeBtn" class="pd-badge" type="button" title="View all public-domain sources and copyright policy">
+            100% Public Domain · Sources
+          </button>
+          <span id="offlinePill" class="offline-pill hidden" title="All 12 core data files are cached for airplane-mode use">
             <span class="offline-dot"></span>Offline ready
           </span>
         </div>
@@ -60,6 +63,7 @@
       <nav class="tabs" id="mainTabs" role="tablist" aria-label="Study sections">
         <button class="tab active" data-tab="search" role="tab" type="button">Search</button>
         <button class="tab" data-tab="reader" role="tab" type="button">Reader</button>
+        <button class="tab" data-tab="commentaries" role="tab" type="button">Commentaries</button>
         <button class="tab" data-tab="strongs" role="tab" type="button">Strong's</button>
         <button class="tab" data-tab="naves" role="tab" type="button">Nave's</button>
         <button class="tab" data-tab="torreys" role="tab" type="button">Torrey's</button>
@@ -93,11 +97,20 @@
     </div>
   </header>
 
+  <!-- Scripture-First Banner -->
+  <div class="scripture-first-banner" role="note" aria-label="Scripture-first study note">
+    <div class="scripture-first-inner">
+      <span class="scripture-first-label">Note</span>
+      <span>Study aids and historical writings are helpful references, not inspired text. Always test everything against Scripture itself.</span>
+    </div>
+  </div>
+
   <!-- Main View -->
   <main class="wrap" id="appMain"></main>
 
   <footer class="app-footer">
-    Public Domain Library (12 works): Berean Standard Bible (BSB) · World English Bible (WEB) · American Standard Version (ASV 1901) · Young's Literal Translation (YLT 1898) · Strong's Concordance · Nave's Topical Bible · Torrey's New Topical Textbook · Works of Flavius Josephus · McGarvey's Commentary on Acts (1872) · McGarvey's The Fourfold Gospel (1914) · The People's New Testament (1891) · Eusebius' Ecclesiastical History (1890).<br>
+    Public Domain Library v0.3.0 (12 core works + 4 optional commentary packs).
+    <button type="button" class="footer-link-btn" id="footerSourcesBtn">100% Public Domain · Sources</button><br>
     100% offline client-side PWA · Zero tracking · Zero copyrighted text stored (NASB/NKJV/Bible Hub buttons open externally only when online).
   </footer>
 
@@ -109,6 +122,17 @@
         <button id="strongsModalClose" class="btn btn-sm" type="button">Close</button>
       </div>
       <div id="strongsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Public Domain Sources Modal -->
+  <div id="sourcesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sourcesModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <span id="sourcesModalTitle" class="badge badge-gold">100% Public Domain · Sources</span>
+        <button id="sourcesModalClose" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div id="sourcesModalBody"></div>
     </div>
   </div>
 

@@ -1,67 +1,36 @@
-# Bible & Reference Study PWA (v0.2.0)
+# Bible & Reference Study PWA (v0.3.0)
 
-Standalone, zero-backend, 100% offline Progressive Web App bundling **four** public-domain Bible translations and **eight** classic reference, commentary, and early-church history works. Designed for clean deployment on GitHub Pages (all paths strictly relative `./...`, so it works under `https://<username>.github.io/<repo>/` or a custom domain).
+Standalone, zero-backend, 100% offline Progressive Web App bundling **four** public-domain Bible translations and **eight** classic reference, commentary, and early-church history works, plus **four optional downloadable public-domain commentary packs**.
 
-## Included Public-Domain Texts (12 Works · 145,665 Entries)
+## What's New in v0.3.0
 
-All 12 source texts are Public Domain with zero copyright restrictions:
+1. **Clean, centered, full-bleed app icons** (`192x192`, `512x512`, `180x180` Apple touch icon) — fixed the stray clipped gold bump at the top edge and switched to full-bleed `#141414` background for crisp maskable/iOS rendering.
+2. **Scripture-first banner/note** (per Dan Goodyear feedback): *"Study aids and historical writings are helpful references, not inspired text. Always test everything against Scripture itself."*
+3. **"100% Public Domain · Sources" badge & modal** listing every included core work and optional commentary pack with publication year/source, and noting that NASB and NKJV remain online-only outbound links (zero copyrighted text stored).
+4. **4 Optional Downloadable Public-Domain Commentary Packs** (separate persistent `bible-study-commentaries-v1` SW cache so the core PWA stays lean and app updates don't force re-downloads):
+   - **Barnes' Notes on the New Testament (1832–1851)** — `data/commentaries/barnes_data.js` (27 NT books, 260 ch, 7,457 entries; 14.51 MB JS / 4.93 MB zip)
+   - **Matthew Henry's Complete Commentary (1708–1710)** — three part files: `matthew_henry_ot1_data.js`, `matthew_henry_ot2_data.js`, `matthew_henry_nt_data.js` (66 books, 1,250 ch/intros, 5,484 entries; 33.38 MB JS / 11.59 MB zip)
+   - **Adam Clarke's Commentary & Critical Notes (1810–1826)** — `data/commentaries/adam_clarke_data.js` (66 books, 1,189 ch, 22,077 entries; 19.53 MB JS / 7.11 MB zip)
+   - **Matthew Poole's English Annotations (1683–1685)** — `data/commentaries/matthew_poole_data.js` (66 books, 1,252 ch/intros, 27,136 entries; 18.95 MB JS / 6.44 MB zip)
+5. **Service worker bumped** to `CACHE_VERSION = 'bible-study-v0.3.0'`.
 
-1. **Berean Standard Bible (BSB)** — 66 books, 1,189 chapters, 31,102 verses (`data/bsb_bible_data.js`)
-2. **World English Bible (WEB)** — 66 books, 1,189 chapters, 31,103 verses (`data/web_bible_data.js`)
-3. **American Standard Version (ASV 1901)** — 66 books, 1,189 chapters, 31,102 verses (`data/asv_bible_data.js`)
-4. **Young's Literal Translation (YLT 1898)** — 66 books, 1,189 chapters, 31,102 verses (`data/ylt_bible_data.js`)
-5. **Strong's Exhaustive Concordance (Hebrew & Greek)** — 14,197 entries (`data/strongs_data.js`)
-6. **Nave's Topical Bible** — 5,322 topics (`data/naves_data.js`)
-7. **Torrey's New Topical Textbook** — 623 topics (`data/torreys_data.js`)
-8. **Works of Flavius Josephus** — 372 sections (`data/josephus_data.js`)
-9. **McGarvey's Commentary on Acts (1872)** — 30 sections (`data/mcgarvey_acts_data.js`)
-10. **McGarvey's The Fourfold Gospel (1914)** — 133 sections (`data/mcgarvey_fourfold_data.js`)
-11. **The People's New Testament (1891)** — 324 sections (`data/peoples_nt_data.js`)
-12. **Eusebius' Ecclesiastical History (1890)** — 255 sections (`data/eusebius_data.js`)
+## Core Public-Domain Library (12 Works · Intact from v0.2.0)
 
-## What's New in v0.2.0
+1. Berean Standard Bible (BSB) — `data/bsb_bible_data.js`
+2. World English Bible (WEB) — `data/web_bible_data.js`
+3. American Standard Version (ASV 1901) — `data/asv_bible_data.js`
+4. Young's Literal Translation (YLT 1898) — `data/ylt_bible_data.js`
+5. Strong's Exhaustive Concordance — `data/strongs_data.js`
+6. Nave's Topical Bible — `data/naves_data.js`
+7. Torrey's New Topical Textbook — `data/torreys_data.js`
+8. Works of Flavius Josephus — `data/josephus_data.js`
+9. McGarvey's Commentary on Acts (1872) — `data/mcgarvey_acts_data.js`
+10. McGarvey & Pendleton's Fourfold Gospel (1914) — `data/mcgarvey_fourfold_data.js`
+11. The People's New Testament (1891) — `data/peoples_nt_data.js`
+12. Eusebius' Ecclesiastical History (1890) — `data/eusebius_data.js`
 
-- **All 12 public-domain works** wired into the service worker precache, lazy loader, cross-library search, and dedicated browse tabs.
-- **Toggleable parallel columns**: `BSB | WEB | ASV | YLT` chips persisted in `localStorage` (defaults to `BSB | WEB | ASV` below `740px` and all 4 columns on desktop).
-- **Sticky Back-Navigation UX**: `history.pushState`/`popstate`, `history.scrollRestoration = 'manual'`, sticky `← Back to "<query>"` bar, cached search results + exact `scrollY` in memory and `sessionStorage`, and clean modal dismissal without resetting search.
-- **Online-only outbound links** on passage headers: `NASB ↗` (Bible Gateway), `NKJV ↗` (Bible Gateway), and `Bible Hub ↗` (`biblehub.com/<slug>/<chapter>[-<verse>].htm`), opening in a new tab (`target="_blank" rel="noopener noreferrer"`) with zero copyrighted text stored locally.
+## Deploy / Update on GitHub Pages
 
-## Deploy to GitHub Pages
-
-### Option A — CLI (`git push`)
-
-```bash
-unzip Bible_Study_PWA_v0.2.0.zip -d bible-study
-cd bible-study
-git init -b main
-git add .
-git commit -m "Release v0.2.0 (12-work build)"
-git remote add origin https://github.com/<username>/<repo>.git
-git push -u origin main
-```
-
-Then in GitHub: **Settings → Pages → Build and deployment → Deploy from a branch → Branch: `main` / `/ (root)` → Save**.
-
-### Option B — Shell + Data Folder Assembly
-
-1. Unzip `Bible_Study_PWA_v0.2.0_shell.zip`.
-2. Create a `data/` subfolder inside it and copy all 12 raw `*_data.js` files listed above into `data/`.
-3. Push the folder contents (including `.nojekyll`) to the `main` branch root of your GitHub repository.
-4. Enable **Settings → Pages → Deploy from a branch → `main` / `/ (root)` → Save**.
-
-Your live URL will be:
-`https://<username>.github.io/<repo>/`
-
-## Installing Offline
-
-- **Android / Chrome / Edge / Desktop:** Open the URL, wait for the **Offline ready** pill, and tap **Install App** in the banner.
-- **iPhone / iPad (Safari):** Open the URL, wait for **Offline ready**, tap **Share → Add to Home Screen**.
-
-Once cached, all 12 works run in airplane mode with zero network requests.
-
-## Shipping Updates In Place
-
-1. Replace the updated files in the repo root (leave the repo URL and `manifest.json` `start_url`/`scope` unchanged).
-2. **Bump `CACHE_VERSION` in `sw.js`** (e.g., from `'bible-study-v0.2.0'` to `'bible-study-v0.2.1'`).
-3. Commit and push to `main`.
-4. Existing users see an **"Update available — Tap to refresh"** toast and patch in place without uninstalling.
+1. Unzip `Bible_Study_PWA_v0.3.0_shell_r2.zip` into the repo root (keeping the existing `data/` folder with all 12 core `*_data.js` files and `.nojekyll`).
+2. Optionally unzip any or all of the 4 commentary pack zips (`Bible_Study_PWA_pack_*.zip`) into the repo root so they land at `data/commentaries/<id>_data.js`. (Users can also side-load any pack JS file locally inside the **Commentaries** tab.)
+3. Commit and push to `main`. GitHub Pages serves `https://thescrawler.github.io/bible-study/`.
